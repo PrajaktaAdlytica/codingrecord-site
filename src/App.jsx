@@ -1,3 +1,4 @@
+import { Team } from "./Team";
 import React, { useState, useEffect, useRef, useLayoutEffect, useCallback } from "react";
 import { modules, records as seedRecords, sources, gates, faqs } from "./data";
 import {
@@ -18,11 +19,14 @@ import {
 import { useScrollReveals } from "./ScrollReveals";
 import { IntroOverlay } from "./intro/IntroOverlay";
 const A = "/brand/";
+const isTeamPath = () => /^\/team(?:\/|\.html)?$/.test(location.pathname);
 const route = () => {
-  const raw = location.hash.replace(/^#/, "") || "/";
+  const raw = location.hash.startsWith("#/")
+    ? location.hash.slice(1)
+    : isTeamPath() ? "/team" : "/";
   return aliases[raw] || raw;
 };
-const href = (p) => "#" + p;
+const href = (p) => p === "/team" ? "/team/" : (isTeamPath() ? "/" : "") + "#" + p;
 function Icon({ name = "arrow-right", size = 20 }) {
   return (
     <svg className="icon" width={size} height={size} aria-hidden="true">
@@ -309,6 +313,7 @@ function Footer() {
             <Link to="/governance">Governance & limitations</Link>
             <Link to="/research">Research & sources</Link>
             <Link to="/about">About CodingRecord</Link>
+            <Link to="/team">Team</Link>
             <Link to="/pilot">Contact / scoped pilot</Link>
           </div>
           <div>
@@ -1138,6 +1143,7 @@ function Home({
       </section>
       <div className="environment-bridge return" aria-hidden="true" />
       <CTA />
+      <Team showPageLink />
       <Footer />
     </>
   );
@@ -2408,7 +2414,7 @@ export function App() {
       return false;
     }
   });
-  const [introPhase, setIntroPhase] = useState(() => route() === "/" && motion ? "playing" : "done");
+  const [introPhase, setIntroPhase] = useState(() => route() === "/" && location.hash !== "#team" && motion ? "playing" : "done");
   const finishIntro = useCallback(() => setIntroPhase("done"), []);
   useEffect(() => { if (path !== "/" || !motion) setIntroPhase("done"); }, [path, motion]);
   const introActive = path === "/" && motion && introPhase !== "done";
@@ -2482,6 +2488,8 @@ export function App() {
       document
         .getElementById(path.split("/")[2])
         ?.scrollIntoView({ behavior: motion ? "smooth" : "instant" });
+    else if (path === "/" && location.hash === "#team")
+      document.getElementById("team")?.scrollIntoView({ behavior: "instant" });
     else window.scrollTo({ top: 0, behavior: "instant" });
     if (path.startsWith("/demo/")) setSelectedId(path.split("/")[2]);
     document.title = home
@@ -2580,6 +2588,7 @@ export function App() {
       "/governance": <Governance />,
       "/research": <Research />,
       "/about": <About />,
+      "/team": <><Team standalone /><Footer /></>,
       "/pilot": <Pilot />,
       "/privacy": <Legal type="privacy" />,
       "/terms": <Legal type="terms" />,
